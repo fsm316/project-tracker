@@ -1,0 +1,349 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Project tracker</title>
+<meta name="theme-color" content="#1f4fd1">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon.svg">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#eef1f7,#0d1424);--card:light-dark(#fff,#162038);--ink:light-dark(#111a2e,#e8edf7);--mut:light-dark(#5a6680,#9aa6c0);
+--line:light-dark(#d6dceb,#2a3656);--blue:light-dark(#1f4fd1,#1a3a9a);--blue2:light-dark(#173da6,#142d78);--yel:#ffd23f;--yelink:#2a2100;--red:light-dark(#c4302b,#ff7b72);--ok:light-dark(#18794e,#4cc38a)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,.cond{font-family:"Barlow Condensed",Barlow,sans-serif;font-weight:700;line-height:1.05;margin:0}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--yel);outline-offset:2px}
+header{background:var(--blue);color:#fff;padding:clamp(22px,3.5vw,44px) max(5vw,16px) clamp(20px,3vw,34px);
+ background-image:linear-gradient(rgba(255,255,255,.07) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.07) 1px,transparent 1px);background-size:28px 28px}
+.wrap{max-width:1240px;margin:0 auto}
+.top{display:flex;flex-wrap:wrap;gap:14px;align-items:end;justify-content:space-between}
+h1{font-size:clamp(36px,6vw,52px)}
+.sub{opacity:.85;margin-top:4px}
+.add{background:var(--yel);color:var(--yelink);border:0;border-radius:10px;padding:0 18px;min-height:46px;font-weight:600;font-size:16px}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:22px}
+.stat{background:var(--blue2);border-radius:12px;padding:12px 16px}
+.stat b{display:block;font:700 clamp(26px,4vw,38px)/1 "Barlow Condensed",sans-serif;white-space:nowrap}
+.stat span{font-size:14px;opacity:.85}
+.bar{padding:16px max(5vw,16px) 0}
+.bar .wrap{display:flex;flex-wrap:wrap;gap:10px;width:100%}
+.in{min-height:44px;border:1px solid var(--line);background:var(--card);border-radius:10px;padding:0 12px;font-size:16px}
+#q{flex:1 1 220px}
+.seg{display:flex;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--card)}
+.seg button{border:0;background:none;padding:0 14px;min-height:44px}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+main{padding:16px max(5vw,16px) 30px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,330px),1fr));gap:14px}
+.pc{text-align:left;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;display:flex;flex-direction:column;gap:10px;box-shadow:0 1px 0 var(--line);transition:transform .15s}
+.pc:hover{transform:translateY(-2px)}
+.pc h3{font-size:22px}
+.nx{background:var(--yel);color:var(--yelink);border-radius:8px;padding:8px 10px;font-weight:500}
+.nx small{display:block;font-size:13px;opacity:.75;font-weight:600}
+.pc.done .nx{background:light-dark(#dff3e8,#173827);color:var(--ok)}
+.pc.wait .nx{background:var(--bg);color:var(--mut)}
+.meta{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:14px;color:var(--mut)}
+.meta b{color:var(--ink);font-weight:600;white-space:nowrap}
+.stale{color:var(--red)}
+.empty{padding:40px 0;color:var(--mut);text-align:center;grid-column:1/-1}
+.note{max-width:1240px;margin:0 auto 12px;padding:10px 14px;border-radius:10px;background:light-dark(#fff4cc,#3a3010);font-size:14px}
+footer{padding:0 max(5vw,16px) 50px}
+footer .wrap{display:flex;flex-wrap:wrap;gap:10px;align-items:center;color:var(--mut);font-size:14px}
+footer .grow{flex:1}
+.ov{position:fixed;inset:0;background:rgba(5,10,25,.45);display:none;z-index:5}
+.ov.on{display:block}
+.dr{position:fixed;top:0;right:0;bottom:0;width:min(640px,100%);background:var(--bg);z-index:6;overflow-y:auto;transform:translateX(100%);transition:transform .22s;box-shadow:-10px 0 40px rgba(0,0,0,.25)}
+.dr.on{transform:none}
+.dh{background:var(--blue);color:#fff;padding:18px 20px;display:flex;gap:10px;align-items:center;position:sticky;top:0;z-index:1}
+.dh input{flex:1;background:transparent;border:0;border-bottom:2px solid rgba(255,255,255,.35);color:#fff;font:700 28px/1.1 "Barlow Condensed",sans-serif;padding:4px 0;min-height:44px}
+.x{background:rgba(255,255,255,.15);border:0;color:#fff;border-radius:10px;width:44px;height:44px;font-size:22px;flex:none}
+.db{padding:18px 20px 40px;display:grid;gap:22px}
+.sum{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.sum div{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-size:13px;color:var(--mut)}
+.sum b{display:block;color:var(--ink);font:700 24px/1.1 "Barlow Condensed",sans-serif;white-space:nowrap}
+h2{font-size:24px;margin-bottom:8px}
+.sec{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px}
+.st{display:grid;grid-template-columns:32px minmax(0,1fr) 130px 84px 36px;gap:6px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line)}
+.st:last-child{border-bottom:0}
+.st.next{background:var(--yel);color:var(--yelink);border-radius:8px;padding:6px;margin:2px -6px;border:0}
+.st.next .in{background:#fffbe6;color:var(--yelink);border-color:#e5bd2f}
+.st input[type=checkbox]{width:22px;height:22px;accent-color:var(--blue)}
+.st .in,.mt .in{min-height:40px;width:100%;padding:0 8px}
+.num{text-align:right}
+.rm{border:0;background:none;color:var(--mut);font-size:20px;width:36px;height:40px;border-radius:8px}
+.rm:hover{color:var(--red)}
+.mt{display:grid;grid-template-columns:minmax(0,1fr) 100px 36px;gap:6px;align-items:center;padding:4px 0}
+.tot{display:flex;justify-content:space-between;font-weight:600;padding-top:8px;border-top:2px solid var(--ink);margin-top:6px}
+.af{display:grid;grid-template-columns:minmax(0,1fr) 100px auto;gap:6px;margin-top:10px}
+.btn{min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--card);padding:0 14px;font-weight:600}
+.btn.pri{background:var(--blue);color:#fff;border-color:var(--blue)}
+.btn.dan{color:var(--red)}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.lab{font-size:13px;color:var(--mut)}
+.toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 14px;border-radius:12px;display:none;gap:12px;align-items:center;z-index:9}
+.toast.on{display:flex}.toast button{background:var(--yel);color:var(--yelink);border:0;border-radius:8px;min-height:36px;padding:0 12px;font-weight:600}
+.gate{max-width:440px;margin:40px auto;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:22px;display:grid;gap:12px}
+.gate h2{margin:0}
+.gate .in{width:100%}
+.dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--ok);margin-right:6px}
+.dot.off{background:var(--red)}.dot.wait{background:var(--yel)}
+@media(max-width:600px){.stats,.sum{grid-template-columns:1fr 1fr 1fr;gap:6px}.stat{padding:10px}.stat span{font-size:13px}
+ .st{grid-template-columns:28px minmax(0,1fr) 36px;row-gap:4px}.st .d{grid-column:2}.st .p{grid-column:2}}
+@media(prefers-reduced-motion:reduce){.dr,.pc{transition:none}}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+ <div class="top"><div><h1>Project tracker</h1><div class="sub">Every job, its next step, and what it's costing.</div></div>
+ <button class="add" id="addP" hidden>+ New project</button></div>
+ <div class="stats">
+  <div class="stat"><b id="sA">–</b><span>active projects</span></div>
+  <div class="stat"><b id="sN">–</b><span>to fund next steps</span></div>
+  <div class="stat"><b id="sS">–</b><span>spent on materials</span></div>
+ </div>
+</div></header>
+<div class="bar" id="bar" hidden><div class="wrap">
+ <input id="q" class="in" type="search" placeholder="Search projects or steps" aria-label="Search">
+ <div class="seg" id="flt" role="group" aria-label="Show">
+  <button data-f="active" aria-pressed="true">Active</button><button data-f="done" aria-pressed="false">Completed</button><button data-f="all" aria-pressed="false">All</button>
+ </div>
+ <select id="sort" class="in" aria-label="Sort">
+  <option value="upd">Recently updated</option><option value="old">Longest untouched</option><option value="cost">Next step cost</option><option value="name">Name</option><option value="order">Spreadsheet order</option>
+ </select>
+</div></div>
+<main><div id="msg"></div><div class="grid" id="grid"><div class="empty">Loading…</div></div></main>
+<footer id="foot" hidden><div class="wrap">
+ <span id="sync"><span class="dot wait"></span>Connecting…</span><span class="grow"></span>
+ <button class="btn" id="exp">Export backup</button>
+ <label class="btn" style="display:inline-flex;align-items:center">Import backup<input type="file" id="imp" accept=".json,application/json" hidden></label>
+ <button class="btn" id="out">Sign out</button>
+</div></footer>
+<div class="ov" id="ov"></div>
+<aside class="dr" id="dr" aria-label="Project details"></aside>
+<div class="toast" id="toast"><span id="tmsg"></span><button id="tundo">Undo</button></div>
+
+<script src="config.js"></script>
+<script type="module">
+import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
+
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const money=n=>'$'+(Number(n)||0).toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2});
+const pad=n=>String(n).padStart(2,'0');
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())};
+const parse=s=>{const[y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
+const fmt=s=>s?parse(s).toLocaleDateString(undefined,{day:'numeric',month:'short',year:'numeric'}):'';
+const ago=s=>{if(!s)return'';const d=Math.round((parse(today())-parse(s))/864e5);return d<=0?'today':d==1?'yesterday':d<60?d+' days ago':Math.round(d/30)+' months ago'};
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+const clone=o=>JSON.parse(JSON.stringify(o));
+
+let P={},user=null,ready=false,ui={q:'',f:'active',sort:'upd',open:null},timers={},undo=null;
+try{const s=JSON.parse(localStorage.getItem('pt-ui')||'{}');Object.assign(ui,{f:s.f||'active',sort:s.sort||'upd'})}catch(e){}
+$('#sort').value=ui.sort;
+
+// ---------- Supabase ----------
+const cfg=window.PT_CONFIG||{};
+if(!cfg.url||!cfg.key){
+ $('#grid').innerHTML='<div class="gate"><h2>Almost there</h2><div>This copy of the app is not connected to a database yet. Add your Supabase URL and publishable key to <b>config.js</b>, then reload.</div></div>';
+ throw new Error('PT_CONFIG missing');
+}
+const sb=createClient(cfg.url,cfg.key,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
+
+// Offline support: last known data plus a queue of unsaved changes, kept in this browser.
+const cacheKey=()=>'pt-cache-'+user.id, queueKey=()=>'pt-queue-'+user.id;
+let queue={};
+const keepCache=()=>{try{localStorage.setItem(cacheKey(),JSON.stringify(P));localStorage.setItem(queueKey(),JSON.stringify(queue))}catch(e){}};
+function syncState(s){const t={ok:['','All changes saved'],wait:['wait','Saving…'],off:['off','Offline. Changes will sync when you reconnect']}[s];
+ $('#sync').innerHTML=`<span class="dot ${t[0]}"></span>${t[1]}`}
+
+let flushing=false;
+async function flush(){
+ if(flushing||!user)return;flushing=true;
+ try{
+  for(const id of Object.keys(queue)){
+   const op=queue[id];syncState('wait');
+   const r=op=='del'?await sb.from('projects').delete().eq('user_id',user.id).eq('id',id)
+    :P[id]?await sb.from('projects').upsert({user_id:user.id,id,data:P[id],updated_at:new Date().toISOString()},{onConflict:'user_id,id'}):{error:null};
+   if(r.error){syncState('off');if(!/fetch|network/i.test(r.error.message))note('Could not save: '+r.error.message);break}
+   if(queue[id]===op)delete queue[id];
+  }
+  if(!Object.keys(queue).length)syncState('ok');
+ }finally{flushing=false;keepCache()}
+}
+function save(p){queue[p.id]='save';keepCache();clearTimeout(timers.f);timers.f=setTimeout(flush,300)}
+function remove(id){queue[id]='del';keepCache();flush()}
+addEventListener('online',flush);
+setInterval(()=>{if(Object.keys(queue).length)flush()},15000);
+
+async function loadAll(){
+ const {data,error}=await sb.from('projects').select('id,data');
+ if(error){syncState('off');return}
+ const n={};data.forEach(r=>n[r.id]=r.data);
+ for(const [id,op] of Object.entries(queue)){if(op=='del')delete n[id];else if(P[id])n[id]=P[id]}
+ P=n;keepCache();liveRender();flush();
+}
+function liveRender(){const a=document.activeElement,typing=a&&$('#dr').contains(a)&&a.tagName=='INPUT'&&a.type!='checkbox';typing?renderList():render()}
+
+let channel=null;
+function subscribe(){
+ if(channel)sb.removeChannel(channel);
+ channel=sb.channel('projects-'+user.id)
+  .on('postgres_changes',{event:'*',schema:'public',table:'projects',filter:'user_id=eq.'+user.id},pl=>{
+   if(pl.eventType=='DELETE'){const id=pl.old&&pl.old.id;if(id&&!queue[id]){delete P[id];if(ui.open==id)ui.open=null}}
+   else{const r=pl.new;if(r&&!queue[r.id])P[r.id]=r.data}
+   keepCache();liveRender();
+  })
+  .subscribe(st=>{if(st=='SUBSCRIBED')loadAll()});
+}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&user)loadAll()});
+
+async function start(session){
+ const u=session&&session.user;
+ if(u&&user&&u.id==user.id)return;
+ user=u||null;
+ if(!user){showSignIn();return}
+ try{P=JSON.parse(localStorage.getItem(cacheKey())||'{}');queue=JSON.parse(localStorage.getItem(queueKey())||'{}')}catch(e){P={};queue={}}
+ ready=true;$('#addP').hidden=false;$('#bar').hidden=false;$('#foot').hidden=false;note('');
+ render();subscribe();
+}
+function showSignIn(){
+ ready=false;P={};$('#addP').hidden=true;$('#bar').hidden=true;$('#foot').hidden=true;$('#sA').textContent=$('#sN').textContent=$('#sS').textContent='–';
+ $('#grid').innerHTML=`<form class="gate" id="login"><h2>Sign in</h2><div>Enter your email and we'll send you a sign-in link. Open it on this device.</div>
+  <input class="in" type="email" name="e" required placeholder="you@example.com" autocomplete="email" aria-label="Email"><button class="btn pri">Email me a link</button><div class="lab" id="lmsg"></div></form>`;
+ $('#login').onsubmit=async e=>{e.preventDefault();const em=e.target.e.value.trim();$('#lmsg').textContent='Sending…';
+  const {error}=await sb.auth.signInWithOtp({email:em,options:{emailRedirectTo:location.origin+location.pathname}});
+  $('#lmsg').textContent=error?'Could not send: '+error.message:'Check your inbox for the link from Supabase. You can close this tab.'};
+}
+sb.auth.onAuthStateChange((ev,session)=>{setTimeout(()=>start(session),0)});
+$('#out').onclick=async()=>{await sb.auth.signOut();if(channel)sb.removeChannel(channel);channel=null;user=null;showSignIn()};
+
+// ---------- Backup ----------
+$('#exp').onclick=()=>{
+ const body=JSON.stringify({app:'project-tracker',version:1,exported:today(),projects:Object.values(P)},null,1);
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([body],{type:'application/json'}));a.download='projects-backup-'+today()+'.json';a.click();
+};
+$('#imp').onchange=async e=>{
+ const f=e.target.files[0];e.target.value='';if(!f)return;
+ let list;try{const j=JSON.parse(await f.text());list=Array.isArray(j)?j:Array.isArray(j.projects)?j.projects:Object.values(j)}catch(err){note('That file is not a project backup.');return}
+ list=list.filter(p=>p&&p.id&&p.name);
+ if(!list.length){note('No projects found in that file.');return}
+ const fresh=list.filter(p=>!P[p.id]).length;
+ if(!confirm(`Import ${list.length} projects? ${fresh} are new and ${list.length-fresh} will replace projects with the same name id.`))return;
+ list.forEach(p=>{p.steps=p.steps||[];p.materials=p.materials||[];P[p.id]=p;queue[p.id]='save'});keepCache();render();await flush();note('');
+ toast(`Imported ${list.length} projects`);
+};
+
+// ---------- UI ----------
+function info(p){
+ const steps=p.steps||[],next=steps.find(s=>!s.date&&s.text);
+ const dates=steps.map(s=>s.date).filter(Boolean).sort();
+ const last=dates[dates.length-1]||'';
+ const spent=(p.materials||[]).reduce((a,m)=>a+(Number(m.cost)||0),0);
+ return{next,last,spent,nextCost:next?Number(next.price)||0:0,status:p.done?'done':next?'active':'wait'};
+}
+function renderList(){
+ if(!ready)return;
+ const all=Object.values(P),act=all.filter(p=>!p.done);
+ $('#sA').textContent=act.length;
+ $('#sN').textContent=money(act.reduce((a,p)=>a+info(p).nextCost,0));
+ $('#sS').textContent=money(all.reduce((a,p)=>a+info(p).spent,0));
+ document.querySelectorAll('#flt button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.f==ui.f));
+ const q=ui.q.toLowerCase();
+ let L=all.filter(p=>ui.f=='all'||(ui.f=='done')==!!p.done)
+  .filter(p=>!q||p.name.toLowerCase().includes(q)||(p.steps||[]).some(s=>(s.text||'').toLowerCase().includes(q)));
+ const by={upd:(a,b)=>(info(b).last||'').localeCompare(info(a).last||''),old:(a,b)=>(info(a).last||'0').localeCompare(info(b).last||'0'),
+  cost:(a,b)=>info(b).nextCost-info(a).nextCost,name:(a,b)=>a.name.localeCompare(b.name),order:(a,b)=>(a.order??1e9)-(b.order??1e9)};
+ L.sort((a,b)=>by[ui.sort](a,b)||(a.order??0)-(b.order??0));
+ if(!all.length){$('#grid').innerHTML='<div class="empty">No projects yet. Add one with <b>New project</b>, or use <b>Import backup</b> below to bring in your existing projects.</div>';return}
+ if(!L.length){$('#grid').innerHTML='<div class="empty">Nothing matches.</div>';return}
+ $('#grid').innerHTML=L.map(p=>{const i=info(p);
+  const stale=!p.done&&(!i.last||(parse(today())-parse(i.last))/864e5>30);
+  const nx=i.status=='done'?'<small>Status</small>Completed':i.next?'<small>Next step</small>'+esc(i.next.text):'<small>Next step</small>None set yet';
+  return `<button class="pc ${i.status}" data-id="${esc(p.id)}"><h3>${esc(p.name)}</h3><div class="nx">${nx}</div>
+   <div class="meta"><span>Next step cost <b>${money(i.nextCost)}</b></span><span>Spent <b>${money(i.spent)}</b></span>
+   <span class="${stale?'stale':''}">${i.last?'Updated '+esc(ago(i.last)):'No progress logged'}</span></div></button>`}).join('');
+}
+function renderDrawer(){
+ const p=P[ui.open];
+ if(!p){$('#dr').classList.remove('on');$('#ov').classList.remove('on');return}
+ const i=info(p);
+ const steps=(p.steps||[]).map((s,k)=>`<div class="st ${s===i.next?'next':''}" data-k="${k}">
+  <input type="checkbox" data-a="tick" ${s.date?'checked':''} aria-label="Done">
+  <input class="in" data-a="text" value="${esc(s.text)}" aria-label="Step">
+  <input class="in d" type="date" data-a="date" value="${esc(s.date)}" aria-label="Date completed">
+  <input class="in num p" inputmode="decimal" data-a="price" value="${s.price?esc(s.price):''}" placeholder="$0" aria-label="Expected price">
+  <button class="rm" data-a="rmS" aria-label="Remove step">×</button></div>`).join('')||'<div class="lab">No steps yet.</div>';
+ const mats=(p.materials||[]).map((m,k)=>`<div class="mt" data-k="${k}">
+  <input class="in" data-a="item" value="${esc(m.item)}" aria-label="Material">
+  <input class="in num" inputmode="decimal" data-a="cost" value="${m.cost?esc(m.cost):''}" placeholder="$0" aria-label="Cost">
+  <button class="rm" data-a="rmM" aria-label="Remove material">×</button></div>`).join('')||'<div class="lab">No materials yet.</div>';
+ $('#dr').innerHTML=`<div class="dh"><input id="pname" value="${esc(p.name)}" aria-label="Project name"><button class="x" data-a="close" aria-label="Close">×</button></div>
+ <div class="db">
+  <div class="sum"><div><b>${money(i.nextCost)}</b>next step cost</div><div><b>${money(i.spent)}</b>total project cost</div><div><b>${i.last?esc(fmt(i.last)):'–'}</b>last updated</div></div>
+  ${i.next&&!p.done?`<button class="btn pri" data-a="doneNext">✓ Mark "${esc(i.next.text)}" done today</button>`:''}
+  <section class="sec"><h2>Steps</h2><div class="lab" style="margin-bottom:6px">Tick a step to date it today. The first unticked step is your next step.</div>${steps}
+   <form class="af" id="fS"><input class="in" name="t" placeholder="Add a step" aria-label="New step" required><input class="in num" name="p" inputmode="decimal" placeholder="$0" aria-label="Expected price"><button class="btn">Add</button></form></section>
+  <section class="sec"><h2>Materials</h2>${mats}<div class="tot"><span>Total</span><span>${money(i.spent)}</span></div>
+   <form class="af" id="fM"><input class="in" name="t" placeholder="Add a material" aria-label="New material" required><input class="in num" name="p" inputmode="decimal" placeholder="$0" aria-label="Cost"><button class="btn">Add</button></form></section>
+  <div class="row"><button class="btn" data-a="toggleDone">${p.done?'Reopen project':'Mark project completed'}</button><button class="btn dan" data-a="del">Delete project</button></div>
+ </div>`;
+ $('#dr').classList.add('on');$('#ov').classList.add('on');
+}
+const render=()=>{renderList();renderDrawer()};
+function note(t){$('#msg').innerHTML=t?`<div class="note">${esc(t)}</div>`:''}
+function toast(t,fn){$('#tmsg').textContent=t;undo=fn;$('#tundo').hidden=!fn;$('#toast').classList.add('on');clearTimeout(timers._t);timers._t=setTimeout(()=>$('#toast').classList.remove('on'),6000)}
+$('#tundo').onclick=()=>{undo&&undo();$('#toast').classList.remove('on')};
+
+$('#q').oninput=e=>{ui.q=e.target.value;renderList()};
+$('#sort').onchange=e=>{ui.sort=e.target.value;keepUi();renderList()};
+$('#flt').onclick=e=>{const b=e.target.closest('button');if(!b)return;ui.f=b.dataset.f;keepUi();renderList()};
+function keepUi(){try{localStorage.setItem('pt-ui',JSON.stringify({f:ui.f,sort:ui.sort}))}catch(e){}}
+$('#grid').onclick=e=>{const c=e.target.closest('.pc');if(c){ui.open=c.dataset.id;renderDrawer()}};
+$('#ov').onclick=()=>{ui.open=null;renderDrawer()};
+document.addEventListener('keydown',e=>{if(e.key=='Escape'&&ui.open){ui.open=null;renderDrawer()}});
+$('#addP').onclick=()=>{const id=uid();const ord=Math.max(-1,...Object.values(P).map(p=>p.order??0))+1;
+ P[id]={id,name:'New project',order:ord,done:false,materials:[],steps:[]};save(P[id]);ui.open=id;ui.f=ui.f=='done'?'active':ui.f;render();
+ setTimeout(()=>{const n=$('#pname');n&&(n.focus(),n.select())},250)};
+
+const dr=$('#dr');
+dr.addEventListener('click',e=>{
+ const a=e.target.dataset.a,p=P[ui.open];if(!a||!p)return;
+ const k=+e.target.closest('[data-k]')?.dataset.k;
+ if(a=='close'){ui.open=null;renderDrawer();return}
+ if(a=='tick'){p.steps[k].date=e.target.checked?today():''}
+ else if(a=='doneNext'){info(p).next.date=today()}
+ else if(a=='rmS'){const s=p.steps.splice(k,1)[0];toast('Step removed',()=>{p.steps.splice(k,0,s);save(p);render()})}
+ else if(a=='rmM'){const m=p.materials.splice(k,1)[0];toast('Material removed',()=>{p.materials.splice(k,0,m);save(p);render()})}
+ else if(a=='toggleDone'){p.done=!p.done}
+ else if(a=='del'){const cp=clone(p);delete P[p.id];remove(p.id);ui.open=null;render();
+  toast('Deleted '+cp.name,()=>{P[cp.id]=cp;save(cp);render()});return}
+ else return;
+ save(p);render();
+});
+dr.addEventListener('change',e=>{
+ const a=e.target.dataset.a,p=P[ui.open];if(!p)return;
+ if(e.target.id=='pname'){p.name=e.target.value.trim()||'Untitled';save(p);renderList();return}
+ const k=+e.target.closest('[data-k]')?.dataset.k,v=e.target.value;
+ const num=x=>Math.max(0,parseFloat(String(x).replace(/[^0-9.]/g,''))||0);
+ if(a=='text')p.steps[k].text=v;else if(a=='date')p.steps[k].date=v;else if(a=='price')p.steps[k].price=num(v);
+ else if(a=='item')p.materials[k].item=v;else if(a=='cost')p.materials[k].cost=num(v);else return;
+ save(p);render();
+});
+dr.addEventListener('submit',e=>{
+ e.preventDefault();const p=P[ui.open],f=e.target,t=f.t.value.trim();if(!p||!t)return;
+ const pr=Math.max(0,parseFloat(f.p.value.replace(/[^0-9.]/g,''))||0);
+ if(f.id=='fS'){p.steps=p.steps||[];p.steps.push({date:'',text:t,price:pr})}
+ else{p.materials=p.materials||[];p.materials.push({item:t,cost:pr})}
+ save(p);render();const nf=$('#'+f.id);nf&&nf.t.focus();
+});
+
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+</script>
+</body>
+</html>
